@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apartmani — Kalendar Najma</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0eb;
+    --surface: #fffdf9;
+    --surface2: #f0ebe3;
+    --border: #ddd5c8;
+    --text: #2a2118;
+    --text-muted: #8a7d6e;
+    --accent: #c4956a;
+    --booking: #3b82f6;
+    --booking-light: #bfdbfe;
+    --booking-half: linear-gradient(90deg, #bfdbfe 50%, transparent 50%);
+    --stalni: #ec4899;
+    --stalni-light: #fbcfe8;
+    --nesigurni: #ef4444;
+    --nesigurni-light: #fecaca;
+    --shadow: 0 2px 16px rgba(60,40,10,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--text);
+    color: var(--bg);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.02em;
+  }
+
+  header span {
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 500;
+    margin-left: auto;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 0;
+    background: var(--surface2);
+    border-bottom: 2px solid var(--border);
+    padding: 0 2rem;
+  }
+
+  .tab-btn {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    padding: 1rem 2rem;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .tab-btn.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-btn:hover { color: var(--text); }
+
+  /* Main content */
+  .container { padding: 2rem; max-width: 1100px; margin: 0 auto; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Month selector */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .month-nav h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+  }
+
+  .month-nav button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background 0.15s;
+  }
+
+  .month-nav button:hover { background: var(--surface2); }
+
+  /* Calendar grid */
+  .calendar-wrap {
+    background: var(--surface);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .cal-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .cal-header div {
+    padding: 0.6rem 0.5rem;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .cal-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-top: 1px solid var(--border);
+  }
+
+  .cal-row:first-of-type { border-top: none; }
+
+  .apt-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+    padding: 0.5rem;
+    border-right: 2px solid var(--border);
+    background: #faf6f1;
+  }
+
+  .day-cell {
+    position: relative;
+    min-height: 52px;
+    border-left: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    overflow: hidden;
+  }
+
+  .day-cell:hover { background: #f7f2eb; }
+
+  .day-num {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* Reservation bars */
+  .res-bar {
+    position: absolute;
+    bottom: 4px;
+    left: 0; right: 0;
+    height: 22px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: white;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    padding: 0 4px;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .res-bar.booking { background: var(--booking); }
+  .res-bar.stalni  { background: var(--stalni); }
+  .res-bar.nesigurni { background: var(--nesigurni); }
+
+  /* Half day: left half */
+  .half-left::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 50%;
+    background: rgba(255,255,255,0.45);
+  }
+
+  /* Half day: right half */
+  .half-right::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 50%;
+    background: rgba(255,255,255,0.45);
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+  }
+
+  .legend-dot {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+  }
+
+  /* Buttons */
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 0.6rem 1.4rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .btn-primary:hover { opacity: 0.88; }
+
+  .btn-danger {
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 0.4rem 1rem;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(42,33,24,0.55);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 2rem;
+    min-width: 360px;
+    max-width: 95vw;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+    animation: slideUp 0.2s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .form-group { margin-bottom: 1rem; }
+
+  .form-group label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--accent);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 0.7rem;
+    margin-top: 1.4rem;
+    justify-content: flex-end;
+  }
+
+  /* Rezervacije list panel */
+  .res-list { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem; }
+
+  .res-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: var(--shadow);
+  }
+
+  .res-card-color {
+    width: 12px; height: 40px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .res-card-info { flex: 1; }
+
+  .res-card-info strong { font-size: 0.95rem; }
+
+  .res-card-info p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+  }
+
+  .res-card-apt {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 1.1rem;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+
+  /* Info modal */
+  .info-cat-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: white;
+    letter-spacing: 0.04em;
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+
+  .info-row:last-of-type { border-bottom: none; }
+
+  .info-row .lbl {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .info-row .val { font-weight: 500; }
+
+  .info-apt-chip {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .info-actions {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 1.3rem;
+  }
+
+  .info-actions .btn-primary,
+  .info-actions .btn-danger,
+  .info-actions .btn-secondary { flex: 1; text-align: center; }
+
+  @media (max-width: 700px) {
+    .container { padding: 1rem; }
+    .cal-header, .cal-row { grid-template-columns: repeat(7, 1fr); }
+    .day-cell { min-height: 42px; }
+    .tabs { padding: 0 0.5rem; }
+    .tab-btn { padding: 0.8rem 1rem; font-size: 0.95rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏖 Apartmani</h1>
+  <span id="headerMonth">Kalendar najma</span>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('A1', this)">A1</button>
+  <button class="tab-btn" onclick="showTab('A2', this)">A2</button>
+  <button class="tab-btn" onclick="showTab('A3', this)">A3</button>
+  <button class="tab-btn" onclick="showTab('rezervacije', this)">Sve rezervacije</button>
+</div>
+
+<div class="container">
+
+  <!-- APARTMAN PANELS -->
+  <div class="panel active" id="panel-A1">
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--booking)"></div> Booking gosti</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--stalni)"></div> Stalni gosti</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--nesigurni)"></div> Nesigurni gosti</div>
+    </div>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">&#8592;</button>
+      <h2 id="monthTitle"></h2>
+      <button onclick="changeMonth(1)">&#8594;</button>
+      <button class="btn-primary" style="margin-left:auto" onclick="openAddModal()">+ Dodaj rezervaciju</button>
+    </div>
+    <div class="calendar-wrap">
+      <div class="cal-header">
+        <div>Pon</div><div>Uto</div><div>Sri</div>
+        <div>Čet</div><div>Pet</div><div>Sub</div><div>Ned</div>
+      </div>
+      <div id="calBody"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-A2">
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--booking)"></div> Booking gosti</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--stalni)"></div> Stalni gosti</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--nesigurni)"></div> Nesigurni gosti</div>
+    </div>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">&#8592;</button>
+      <h2 class="aptMonthTitle"></h2>
+      <button onclick="changeMonth(1)">&#8594;</button>
+      <button class="btn-primary" style="margin-left:auto" onclick="openAddModal()">+ Dodaj rezervaciju</button>
+    </div>
+    <div class="calendar-wrap">
+      <div class="cal-header">
+        <div>Pon</div><div>Uto</div><div>Sri</div>
+        <div>Čet</div><div>Pet</div><div>Sub</div><div>Ned</div>
+      </div>
+      <div class="aptCalBody"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-A3">
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--booking)"></div> Booking gosti</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--stalni)"></div> Stalni gosti</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--nesigurni)"></div> Nesigurni gosti</div>
+    </div>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">&#8592;</button>
+      <h2 class="aptMonthTitle"></h2>
+      <button onclick="changeMonth(1)">&#8594;</button>
+      <button class="btn-primary" style="margin-left:auto" onclick="openAddModal()">+ Dodaj rezervaciju</button>
+    </div>
+    <div class="calendar-wrap">
+      <div class="cal-header">
+        <div>Pon</div><div>Uto</div><div>Sri</div>
+        <div>Čet</div><div>Pet</div><div>Sub</div><div>Ned</div>
+      </div>
+      <div class="aptCalBody"></div>
+    </div>
+  </div>
+
+  <!-- REZERVACIJE PANEL -->
+  <div class="panel" id="panel-rezervacije">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+      <h2 style="font-family:'Playfair Display',serif">Sve rezervacije</h2>
+      <button class="btn-primary" onclick="openAddModal()">+ Dodaj rezervaciju</button>
+    </div>
+    <div id="resList"></div>
+  </div>
+
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Nova rezervacija</h3>
+    <div class="form-group">
+      <label>Apartman</label>
+      <select id="fApt">
+        <option value="A1">A1</option>
+        <option value="A2">A2</option>
+        <option value="A3">A3</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Ime gosta</label>
+      <input type="text" id="fName" placeholder="npr. Marko Horvat">
+    </div>
+    <div class="form-group">
+      <label>Kategorija gosta</label>
+      <select id="fCat">
+        <option value="booking">🔵 Booking gost</option>
+        <option value="stalni">🩷 Stalni gost</option>
+        <option value="nesigurni">🔴 Nesigurni gost</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Datum dolaska</label>
+      <input type="date" id="fFrom">
+    </div>
+    <div class="form-group">
+      <label>Datum odlaska</label>
+      <input type="date" id="fTo">
+    </div>
+    <div class="form-group">
+      <label>Broj osoba</label>
+      <input type="number" id="fPersons" min="1" max="20" value="2" placeholder="npr. 2">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Odustani</button>
+      <button class="btn-primary" onclick="saveRes()">Spremi</button>
+    </div>
+  </div>
+</div>
+
+<!-- INFO MODAL -->
+<div class="modal-overlay" id="infoOverlay">
+  <div class="modal" style="min-width:320px;max-width:95vw">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem">
+      <h3 id="infoTitle" style="margin:0"></h3>
+      <span class="info-apt-chip" id="infoApt"></span>
+    </div>
+    <span class="info-cat-badge" id="infoCatBadge"></span>
+    <div style="margin-top:1rem">
+      <div class="info-row"><span class="lbl">Ime gosta</span><span class="val" id="infoName"></span></div>
+      <div class="info-row"><span class="lbl">Dolazak</span><span class="val" id="infoFrom"></span></div>
+      <div class="info-row"><span class="lbl">Odlazak</span><span class="val" id="infoTo"></span></div>
+      <div class="info-row"><span class="lbl">Trajanje</span><span class="val" id="infoDuration"></span></div>
+      <div class="info-row"><span class="lbl">Broj osoba</span><span class="val" id="infoPersons"></span></div>
+    </div>
+    <div class="info-actions">
+      <button class="btn-secondary" onclick="closeInfoModal()">Zatvori</button>
+      <button class="btn-primary" id="infoEditBtn">✏️ Uredi</button>
+      <button class="btn-danger" id="infoDelBtn">Obriši</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="delOverlay">
+  <div class="modal">
+    <h3>Obriši rezervaciju</h3>
+    <p style="margin:0.5rem 0 1.2rem;color:var(--text-muted)" id="delDesc"></p>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeDelModal()">Odustani</button>
+      <button class="btn-danger" onclick="confirmDelete()">Obriši</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- State ----
+const MONTHS = [
+  {m:5,y:2026,label:'Svibanj 2026'},
+  {m:6,y:2026,label:'Lipanj 2026'},
+  {m:7,y:2026,label:'Srpanj 2026'},
+  {m:8,y:2026,label:'Kolovoz 2026'},
+  {m:9,y:2026,label:'Rujan 2026'},
+  {m:10,y:2026,label:'Listopad 2026'},
+  {m:11,y:2026,label:'Studeni 2026'},
+];
+
+const APTS = ['A1','A2','A3'];
+const CAT_COLOR = { booking: '#3b82f6', stalni: '#ec4899', nesigurni: '#ef4444' };
+const CAT_LABEL = { booking: 'Booking', stalni: 'Stalni', nesigurni: 'Nesigurni' };
+
+let currentMonthIdx = 0;
+let currentApt = 'A1';
+let reservations = JSON.parse(localStorage.getItem('apt_res') || '[]');
+let editingId = null;
+let deletingId = null;
+
+function saveToStorage() {
+  localStorage.setItem('apt_res', JSON.stringify(reservations));
+}
+
+// ---- Tab ----
+function showTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'rezervacije') {
+    renderResList();
+  } else {
+    currentApt = name;
+    renderCalendar();
+  }
+}
+
+// ---- Month navigation ----
+function changeMonth(dir) {
+  const newIdx = currentMonthIdx + dir;
+  if (newIdx < 0 || newIdx >= MONTHS.length) return;
+  currentMonthIdx = newIdx;
+  renderCalendar();
+}
+
+// ---- Calendar render ----
+function renderCalendar() {
+  const mo = MONTHS[currentMonthIdx];
+
+  // Update all month title elements in the active panel
+  document.getElementById('monthTitle').textContent = mo.label;
+  document.querySelectorAll('.aptMonthTitle').forEach(el => el.textContent = mo.label);
+  document.getElementById('headerMonth').textContent = mo.label;
+
+  const daysInMonth = new Date(mo.y, mo.m, 0).getDate();
+  let firstDay = new Date(mo.y, mo.m-1, 1).getDay();
+  firstDay = (firstDay + 6) % 7;
+
+  const weeks = [];
+  let week = Array(firstDay).fill(null);
+  for (let d = 1; d <= daysInMonth; d++) {
+    week.push(d);
+    if (week.length === 7) { weeks.push(week); week = []; }
+  }
+  if (week.length) { while (week.length < 7) week.push(null); weeks.push(week); }
+
+  // Find the active panel's cal body
+  const activePanel = document.getElementById('panel-' + currentApt);
+  const body = activePanel.querySelector('#calBody') || activePanel.querySelector('.aptCalBody');
+  body.innerHTML = '';
+
+  const apt = currentApt;
+
+  weeks.forEach(week => {
+    const row = document.createElement('div');
+    row.className = 'cal-row';
+
+    week.forEach(day => {
+      const cell = document.createElement('div');
+      cell.className = 'day-cell';
+
+      if (day !== null) {
+        const num = document.createElement('div');
+        num.className = 'day-num';
+        num.textContent = day;
+        cell.appendChild(num);
+
+        const dateStr = toDateStr(mo.y, mo.m, day);
+        const reses = reservations.filter(r => r.apt === apt && dateInRange(dateStr, r.from, r.to));
+
+        reses.forEach(r => {
+          const bar = document.createElement('div');
+          bar.className = `res-bar ${r.cat}`;
+          bar.title = `${r.name} (${CAT_LABEL[r.cat]}) · ${r.persons || 1} osoba`;
+
+          if (dateStr === r.from) bar.classList.add('half-right');
+          if (dateStr === r.to)   bar.classList.add('half-left');
+
+          if (dateStr !== r.from && dateStr !== r.to) {
+            bar.textContent = r.name;
+          } else {
+            bar.textContent = '';
+          }
+
+          bar.onclick = (e) => { e.stopPropagation(); openInfoModal(r.id); };
+          cell.appendChild(bar);
+        });
+
+        cell.onclick = () => {
+          const resesOnDay = reservations.filter(r => r.apt === apt && dateInRange(dateStr, r.from, r.to));
+          if (resesOnDay.length > 0) {
+            openInfoModal(resesOnDay[0].id);
+          } else {
+            openAddModalForAptDate(apt, dateStr);
+          }
+        };
+      }
+      row.appendChild(cell);
+    });
+
+    body.appendChild(row);
+  });
+}
+
+function toDateStr(y, m, d) {
+  return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+function dateInRange(dateStr, from, to) {
+  return dateStr >= from && dateStr <= to;
+}
+
+// ---- Reservations list ----
+function renderResList() {
+  const el = document.getElementById('resList');
+  if (!reservations.length) {
+    el.innerHTML = '<div class="empty-state">Nema rezervacija.<br>Dodajte prvu klikom na "+ Dodaj rezervaciju".</div>';
+    return;
+  }
+  const sorted = [...reservations].sort((a,b) => a.from.localeCompare(b.from));
+  el.innerHTML = '';
+  const list = document.createElement('div');
+  list.className = 'res-list';
+  sorted.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'res-card';
+    card.innerHTML = `
+      <div class="res-card-color" style="background:${CAT_COLOR[r.cat]}"></div>
+      <div class="res-card-info">
+        <strong>${r.name}</strong>
+        <p>${formatDate(r.from)} — ${formatDate(r.to)} &nbsp;·&nbsp; ${CAT_LABEL[r.cat]} &nbsp;·&nbsp; 👥 ${r.persons || 1} os.</p>
+      </div>
+      <div class="res-card-apt">${r.apt}</div>
+      <button class="btn-primary" style="padding:0.4rem 0.9rem;font-size:0.82rem" onclick="openEditModal('${r.id}')">Uredi</button>
+      <button class="btn-danger" onclick="openDelModal('${r.id}')">Obriši</button>
+    `;
+    list.appendChild(card);
+  });
+  el.appendChild(list);
+}
+
+function formatDate(str) {
+  const [y,m,d] = str.split('-');
+  return `${d}.${m}.${y}`;
+}
+
+// ---- Modal ----
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Nova rezervacija';
+  document.getElementById('fApt').value = currentApt;
+  document.getElementById('fName').value = '';
+  document.getElementById('fCat').value = 'booking';
+  document.getElementById('fPersons').value = 2;
+  setDefaultDates();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function openAddModalForAptDate(apt, dateStr) {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Nova rezervacija';
+  document.getElementById('fApt').value = apt;
+  document.getElementById('fName').value = '';
+  document.getElementById('fCat').value = 'booking';
+  document.getElementById('fPersons').value = 2;
+  document.getElementById('fFrom').value = dateStr;
+  document.getElementById('fTo').value = dateStr;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function openEditModal(id) {
+  const r = reservations.find(x => x.id === id);
+  if (!r) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Uredi rezervaciju';
+  document.getElementById('fApt').value = r.apt;
+  document.getElementById('fName').value = r.name;
+  document.getElementById('fCat').value = r.cat;
+  document.getElementById('fFrom').value = r.from;
+  document.getElementById('fTo').value = r.to;
+  document.getElementById('fPersons').value = r.persons || 2;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function setDefaultDates() {
+  const mo = MONTHS[currentMonthIdx];
+  document.getElementById('fFrom').value = toDateStr(mo.y, mo.m, 1);
+  document.getElementById('fTo').value = toDateStr(mo.y, mo.m, 2);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function saveRes() {
+  const apt = document.getElementById('fApt').value;
+  const name = document.getElementById('fName').value.trim();
+  const cat = document.getElementById('fCat').value;
+  const from = document.getElementById('fFrom').value;
+  const to = document.getElementById('fTo').value;
+  const persons = parseInt(document.getElementById('fPersons').value) || 1;
+
+  if (!name) { alert('Unesite ime gosta.'); return; }
+  if (!from || !to) { alert('Odaberite datume.'); return; }
+  if (from > to) { alert('Datum dolaska mora biti prije odlaska.'); return; }
+
+  if (editingId) {
+    const idx = reservations.findIndex(x => x.id === editingId);
+    reservations[idx] = { id: editingId, apt, name, cat, from, to, persons };
+  } else {
+    reservations.push({ id: Date.now().toString(), apt, name, cat, from, to, persons });
+  }
+
+  saveToStorage();
+  closeModal();
+
+  // Re-render whichever apt tab is relevant
+  const prevApt = currentApt;
+  currentApt = apt;
+  renderCalendar();
+  currentApt = prevApt;
+
+  if (document.getElementById('panel-rezervacije').classList.contains('active')) renderResList();
+}
+
+// ---- Info Modal ----
+function openInfoModal(id) {
+  const r = reservations.find(x => x.id === id);
+  if (!r) return;
+
+  const nights = Math.round((new Date(r.to) - new Date(r.from)) / 86400000);
+
+  document.getElementById('infoTitle').textContent = 'Rezervacija';
+  document.getElementById('infoApt').textContent = r.apt;
+  document.getElementById('infoName').textContent = r.name;
+  document.getElementById('infoFrom').textContent = formatDate(r.from);
+  document.getElementById('infoTo').textContent = formatDate(r.to);
+  document.getElementById('infoDuration').textContent = nights === 0 ? '1 noć' : `${nights} noć${nights === 1 ? '' : nights < 5 ? 'i' : 'i'}`;
+  document.getElementById('infoPersons').textContent = `👥 ${r.persons || 1} osoba`;
+
+  const badge = document.getElementById('infoCatBadge');
+  badge.textContent = CAT_LABEL[r.cat];
+  badge.style.background = CAT_COLOR[r.cat];
+
+  document.getElementById('infoEditBtn').onclick = () => { closeInfoModal(); openEditModal(id); };
+  document.getElementById('infoDelBtn').onclick  = () => { closeInfoModal(); openDelModal(id); };
+
+  document.getElementById('infoOverlay').classList.add('open');
+}
+
+function closeInfoModal() {
+  document.getElementById('infoOverlay').classList.remove('open');
+}
+
+// ---- Delete ----
+function openDelModal(id) {
+  deletingId = id;
+  const r = reservations.find(x => x.id === id);
+  document.getElementById('delDesc').textContent = `"${r.name}" — ${r.apt}, ${formatDate(r.from)} do ${formatDate(r.to)}`;
+  document.getElementById('delOverlay').classList.add('open');
+}
+
+function closeDelModal() {
+  document.getElementById('delOverlay').classList.remove('open');
+  deletingId = null;
+}
+
+function confirmDelete() {
+  reservations = reservations.filter(x => x.id !== deletingId);
+  saveToStorage();
+  closeDelModal();
+  renderCalendar();
+  if (document.getElementById('panel-rezervacije').classList.contains('active')) renderResList();
+}
+
+// Close modal on overlay click
+document.getElementById('infoOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeInfoModal();
+});
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.getElementById('delOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeDelModal();
+});
+
+// ---- Init ----
+renderCalendar();
+</script>
+</body>
+</html>
